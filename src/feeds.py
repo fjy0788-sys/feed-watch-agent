@@ -10,6 +10,9 @@ import requests
 logger = logging.getLogger("feed-watch.feeds")
 
 ATOM = "{http://www.w3.org/2005/Atom}"
+RSS1 = "{http://purl.org/rss/1.0/}"
+RDF = "{http://www.w3.org/1999/02/22-rdf-syntax-ns#}"
+DC = "{http://purl.org/dc/elements/1.1/}"
 USER_AGENT = "feed-watch-agent/1.0 (+https://github.com/)"
 TIMEOUT_SECONDS = 30
 SUMMARY_MAX_CHARS = 300
@@ -36,6 +39,17 @@ def parse_feed(xml_text: str, feed_name: str) -> list[dict]:
             "title": _clean(node.findtext("title")),
             "date": (node.findtext("pubDate") or "").strip(),
             "summary": _clean(node.findtext("description"))[:SUMMARY_MAX_CHARS],
+            "url": link,
+            "feed": feed_name,
+        })
+    for node in root.findall(f"{RSS1}item"):  # RSS 1.0 / RDF (used by BIS)
+        about = (node.get(f"{RDF}about") or "").strip()
+        link = (node.findtext(f"{RSS1}link") or about).strip()
+        items.append({
+            "id": about or link,
+            "title": _clean(node.findtext(f"{RSS1}title") or node.findtext(f"{DC}title")),
+            "date": (node.findtext(f"{DC}date") or "").strip(),
+            "summary": _clean(node.findtext(f"{RSS1}description"))[:SUMMARY_MAX_CHARS],
             "url": link,
             "feed": feed_name,
         })
