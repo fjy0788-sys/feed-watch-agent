@@ -2,7 +2,7 @@ name: Feed watch
 
 on:
   schedule:
-    - cron: "0 7 * * 1-5"   # weekdays, 07:00 UTC (GitHub schedules in UTC)
+    - cron: "17 1 * * *"      # daily, 01:17 UTC = 09:17 Asia/Shanghai
   workflow_dispatch:
     inputs:
       dry_run:
@@ -45,3 +45,14 @@ jobs:
           git add state.json
           git diff --cached --quiet || git commit -m "chore: update state [skip ci]"
           git push
+
+      - name: Monthly schedule keepalive
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          month=$(date -u +%Y-%m)
+          if [ "$(cat .keepalive 2>/dev/null)" != "$month" ]; then
+            printf '%s\n' "$month" > .keepalive
+            git add .keepalive
+            git commit -m "chore: keep schedule active [skip ci]"
+            git push
+          fi
