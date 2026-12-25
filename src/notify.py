@@ -2,6 +2,7 @@
 
 import logging
 import smtplib
+import ssl
 from datetime import date
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -46,8 +47,15 @@ def send_email(host: str, port: int, user: str, password: str,
     message.attach(MIMEText(text, "plain", "utf-8"))
     message.attach(MIMEText(html, "html", "utf-8"))
 
-    with smtplib.SMTP(host, port, timeout=30) as server:
-        server.starttls()
+    # Port 465 uses implicit TLS (used by 163 Mail); other ports use STARTTLS.
+    if port == 465:
+        server = smtplib.SMTP_SSL(host, port, timeout=30, context=ssl.create_default_context())
+    else:
+        server = smtplib.SMTP(host, port, timeout=30)
+
+    with server:
+        if port != 465:
+            server.starttls(context=ssl.create_default_context())
         server.login(user, password)
         server.sendmail(user, recipients, message.as_string())
     logger.info("Email sent to %s recipient(s)", len(recipients))
